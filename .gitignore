@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+~$*
+*.tmp
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Model files (uncomment if you don't want to track large model files)
+# *.pickle
+# *.pkl
+# *.h5
+# *.pt
+# *.pth
+
+# Results and outputs (uncomment if you don't want to track these)
+# result/
+# *.xlsx
+
