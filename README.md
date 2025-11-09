@@ -1,30 +1,50 @@
-# Fine-Tuning Pre-Trained Language Models with Gaze Supervision
+# A Comparative Analysis of Gaze-Supervised and Standard BERT Models for Low-Resource NLP Tasks
 
-In this paper, we propose to integrate a gaze module into pre-trained language models at the fine-tuning stage to improve their capabilities to learn representations that are grounded in human language processing. This is done by extending the conventional purely text-based fine-tuning objective with an auxiliary loss to exploit cognitive signals. The gaze module is only included during training, retaining compatibility with existing PLM-based pipelines. We evaluate the proposed approach using two distinct PLMs on the GLUE benchmark and observe that the proposed model improves performance compared to both standard fine-tuning and traditional text augmentation baselines.
+**Author:** Jason M Olefson
 
-## Gaze-Supervised BERT Experiment
+This repository contains the implementation and experimental results for a comparative study evaluating Gaze-Supervised BERT (BERT GAZE) against standard BERT models on low-resource natural language processing tasks from the SuperGLUE benchmark.
 
-This repository contains all the files and scripts needed to reproduce the Gaze-Supervised BERT experiments on SuperGLUE tasks.
+## Abstract
+
+This study evaluates the integration of gaze supervision into pre-trained language models (BERT GAZE) for low-resource NLP tasks, comparing its performance to baseline BERT across four SuperGLUE benchmarks: Recognizing Textual Entailment (RTE), CommitmentBank (CB), Boolean Questions (BoolQ), and Words in Context (WiC). Experiments were conducted using F1 scores, accuracy, and loss values as metrics across different training instance sizes (K = {200, 500, 1000}). The results reveal mixed outcomes: BERT GAZE demonstrates significant improvements over baseline BERT on the CB task, highlighting the potential of gaze-informed signals for tasks requiring nuanced contextual relationships. However, BERT GAZE underperforms baseline BERT on RTE, BoolQ, and WiC tasks, indicating limitations in adapting gaze supervision to tasks requiring diverse reasoning patterns or lexical semantic disambiguation.
+
+## Methodology
+
+This work builds upon and extends the methodology from "Fine-Tuning Pre-Trained Language Models with Gaze Supervision" (Deng et al., 2024). The approach integrates synthetic gaze signals via a scanpath module during the fine-tuning stage of BERT models.
+
+### Key Components
+
+1. **Baseline Setup**: Standard fine-tuning of BERT-base models with task-specific dense layers
+2. **Gaze-Augmented Fine-Tuning**: Incorporation of a scanpath module (modeled as a GRU) that:
+   - Incorporates synthetic human-like gaze signals generated via a scanpath generation model (Eyettention)
+   - Rearranges token embeddings based on fixation sequences to add complementary cognitive signals
+   - Is deactivated after training, ensuring compatibility with existing pipelines and no additional computational cost during inference
+
+3. **Training Objective**: Combined loss function:
+   ```
+   L = L_standard + λL_scanpath
+   ```
+   where `L_standard` is the standard task loss and `L_scanpath` is the gaze-informed auxiliary loss weighted by parameter λ.
 
 ## Directory Structure
 ```
 ├── result/                       # Directory to store experiment results
 ├── bert_feature_norm_celer.pickle
+├── roberta_feature_norm_celer.pickle
 ├── Experiment Results.xlsx       # Consolidated results of the experiments
-├── Eyettention_pretrain_CELER.py # Pre-trained synthetic gaze model
-├── Gazesup_bert_model.py         # Implementation of the Gaze-Supervised BERT
+├── A Comparative Analysis of Gaze-Superised and Standard BERT Models for Low-Resource NLP Tasks.pdf  # Research paper
+├── Eyettention_pretrain_CELER.py # Pre-trained synthetic gaze model (Eyettention)
+├── Gazesup_bert_model.py         # Implementation of the Gaze-Supervised BERT model
 ├── LICENSE.txt                   # Licensing information
 ├── Project Paper.docx            # Final paper summarizing the findings
-├── Project Proposal.docx         # Original project proposal
 ├── ProjectLog.md                 # Chronological log of project developments
 ├── README.md                     # This file
 ├── requirements.txt              # Python dependencies
-├── roberta_feature_norm_celer.pickle
-├── run_glue_gazesup_bert_low_resource.sh
-├── run_glue_LMbert_baseline_low_resource.sh
+├── run_glue_gazesup_bert_low_resource.sh  # Shell script for training Gaze-Supervised BERT
+├── run_glue_LMbert_baseline_low_resource.sh  # Shell script for training baseline BERT
 ├── train_glue_LM_baseline.py     # Training script for baseline BERT
-├── train_superglue_bert_low_resource.py
-├── train_superglue_gazesup_bert_low_resource.py
+├── train_superglue_bert_low_resource.py  # Training script for standard BERT on SuperGLUE
+├── train_superglue_gazesup_bert_low_resource.py  # Training script for Gaze-Supervised BERT on SuperGLUE
 ├── trainers.py                   # Utility functions for training
 ├── utils.py                      # Miscellaneous helper functions
 ├── workspace.ipynb               # Interactive notebook for experimenting
@@ -50,13 +70,21 @@ Ensure that the correct versions of the required libraries are installed:
 - seaborn: 0.13.2
 
 ### Dataset Preparation
-The dataset includes four SuperGLUE tasks:
-- `boolq`
-- `rte`
-- `wic`
-- `cb`
+The experiments evaluate performance on four SuperGLUE benchmark tasks, which feature more complex linguistic tasks than GLUE:
 
-Ensure that the dataset is correctly structured before running the experiments.
+1. **Recognizing Textual Entailment (RTE)**: Determines if a premise entails a hypothesis
+2. **CommitmentBank (CB)**: Classifies the commitment level of a hypothesis given a premise
+3. **Boolean Questions (BoolQ)**: Answers yes/no questions based on a provided passage
+4. **Words in Context (WiC)**: Determines if a word has the same meaning in two different contexts
+
+**Low-Resource Setting**: The study focuses on low-resource scenarios, limiting training instances to subsets of size K = {200, 500, 1000} for each task. The original SuperGLUE validation splits are used as test sets, with an additional 1,000 samples from training splits reserved for development.
+
+**Model**: All experiments use `BERT-base-uncased` (Devlin et al., 2019) as the foundational model.
+
+**Metrics**: 
+- F1 score for CB task
+- Accuracy for RTE, BoolQ, and WiC tasks
+- All experiments are run with 5 different random seeds, with means and standard errors reported
 
 ## Running the Experiments
 
@@ -131,8 +159,35 @@ command = [
 
 ```
 
-## Notes
-- Ensure GPU is available for faster training.
-- Modify hyperparameters as needed for your specific use case.
+## Results Summary
 
-For further questions, consult the `workspace.ipynb` or reach out to the repository maintainer.
+The experimental results (see Table 1 in the paper) show mixed outcomes:
+
+- **CommitmentBank (CB)**: BERT GAZE outperforms baseline BERT, achieving an F1 score of 0.60 compared to the baseline's 0.51 at K=200. This suggests that gaze-informed signals are beneficial for tasks requiring nuanced contextual understanding and logical entailment.
+
+- **RTE, BoolQ, and WiC**: BERT GAZE consistently underperforms baseline BERT across these tasks:
+  - **RTE**: Maximum accuracy of 65.24% (BERT GAZE) vs 70.76% (baseline)
+  - **BoolQ**: Best performance of 63.6% (BERT GAZE) vs 73.06% (baseline)
+  - **WiC**: Best performance of 69.1% (BERT GAZE) vs 70.85% (baseline)
+
+These results indicate that gaze-augmented fine-tuning struggles to outperform standard fine-tuning on tasks requiring diverse reasoning patterns or lexical semantic disambiguation, suggesting a need for further refinements in adapting gaze-informed signals for nuanced linguistic analysis.
+
+## Citation
+
+If you use this code or reference this work, please cite:
+
+```
+Olefson, J. M. (2024). A Comparative Analysis of Gaze-Supervised and Standard BERT Models for Low-Resource NLP Tasks.
+```
+
+## References
+
+- Deng, S., Prasse, P., Reich, D., Scheffer, T., & Jäger, L. (2024). Fine-Tuning Pre-Trained Language Models with Gaze Supervision. In *Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics*.
+- Devlin, J., Chang, M.-W., Lee, K., & Toutanova, K. (2019). BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding. In *Proceedings of NAACL-HLT*.
+
+## Notes
+- Ensure GPU is available for faster training
+- Modify hyperparameters as needed for your specific use case
+- The scanpath module is only active during training and is removed during inference
+
+For further questions, consult the `workspace.ipynb` or refer to the research paper included in this repository.
